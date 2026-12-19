@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>tidytabs custom CSS</title>
+  <link rel="stylesheet" href="options.css" />
+  <style>
+    textarea { width: 100%; min-height: 320px; font: 12px/1.4 ui-monospace, Menlo, monospace; }
+    .row { display: flex; gap: 12px; align-items: center; margin-top: 8px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Custom CSS: <span id="site"></span></h1>
+    <p class="hint">Applied automatically on this site and its subdomains. Use <code>!important</code> to beat the site's own styles.</p>
+    <textarea id="css" spellcheck="false" aria-label="Custom CSS"></textarea>
+    <div class="row">
+      <label><input type="checkbox" id="enabled" /> Enabled</label>
+      <button id="save" type="button">Save</button>
+      <span id="status" role="status"></span>
+    </div>
+  </main>
+  <script type="module" src="src/css.js"></script>
+</body>
+</html>

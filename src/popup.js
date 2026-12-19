@@ -8,6 +8,8 @@ const ACTION_MAP = {
   'copy-urls': actions.handleCopyUrls,
   'reload-domain': actions.handleReloadDomain,
   'reload-window': actions.handleReloadWindow,
+  'toggle-site-css': actions.handleToggleSiteCss,
+  'edit-site-css': actions.handleEditSiteCss,
   'copy-group-urls': actions.handleCopyGroupUrls,
   'copy-group-domain-urls': actions.handleCopyGroupDomainUrls,
   'reload-group': actions.handleReloadGroup,

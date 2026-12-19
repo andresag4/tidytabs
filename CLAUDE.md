@@ -1,7 +1,7 @@
 # tidytabs — Claude Code instructions
 
 Chrome extension (Manifest V3): **group your tabs by domain in one click**, with
-ticket-aware grouping (Jira `FE-3333` / GitHub `#1234` IDs in titles). v0.1.x, zero
+ticket-aware grouping (Jira `FE-3333` / GitHub `#1234` IDs in titles). v0.3.x, zero
 runtime dependencies, plain ES modules — keep it that way unless there's a strong reason.
 
 ## Architecture (popup-driven, minimal worker)
@@ -17,6 +17,8 @@ runtime dependencies, plain ES modules — keep it that way unless there's a str
   - `group.js` — the grouping engine (`runTriage`, `runTicketTriage`)
   - `ticket.js` — Jira/GitHub ticket-ID matching (2+ digits required to skip noise)
   - `cleanup.js` — one-click cleanup plan: duplicate tabs to close, tabs to sleep (discard)
+  - `sitecss.js` — per-site custom CSS keys + presets; `sitecss-content.js` is the classic
+    content script that applies it, `css.html`/`css.js` the editor
   - `settings.js` — `DEFAULTS` (frozen) + storage-backed get/set/reset
   - `clipboard.js` + `offscreen.js`/`offscreen.html` — MV3 clipboard writes need an
     offscreen document; that's the only reason offscreen exists
@@ -25,7 +27,7 @@ runtime dependencies, plain ES modules — keep it that way unless there's a str
 ## Commands
 
 ```bash
-npm test                # node --test 'test/*.test.js' — 106 tests, must stay green
+npm test                # node --test 'test/*.test.js' — 110 tests, must stay green
 node scripts/generate-icons.js   # regenerate icons/
 ```
 
@@ -39,7 +41,8 @@ Reload the extension after changes (popup/options reload on reopen; worker needs
 - **Zero deps** — stdlib `node --test`, no bundler, no framework. ES modules throughout.
 - Commit style: `feat(scope): …` / `fix(scope): …` (see git log).
 - Permissions in `manifest.json` are deliberately scoped (`tabs`, `tabGroups`, `storage`,
-  `clipboardWrite`, `offscreen`, `scripting`, `activeTab`) — adding one is a design
+  `clipboardWrite`, `offscreen`, `scripting`, `activeTab`, plus optional host access asked per
+  site for custom CSS) — adding one is a design
   decision, not a convenience; justify it in the PR/commit message.
 
 ## Nucleus context

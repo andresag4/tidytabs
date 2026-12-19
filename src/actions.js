@@ -3,6 +3,7 @@ import { runTriage, runTicketTriage } from './group.js';
 import { getSettings } from './settings.js';
 import { copyText } from './clipboard.js';
 import { findDuplicateTabIds, findTabIdsToSleep } from './cleanup.js';
+import { siteKey, findSiteKey, originPatterns } from './sitecss.js';
 import {
   filterTabsByDomain,
   filterTabIdsByDomain
@@ -173,5 +174,67 @@ export async function handleCleanup() {
     }
   } catch (e) {
     console.error('tidytabs: cleanup failed', e);
+  }
+}
+
+// --- Per-site custom CSS (see sitecss.js) ---
+
+const CSS_SCRIPT = { id: 'tidytabs-css', file: 'src/sitecss-content.js' };
+
+// Saves the map, registers the content script for enabled sites we have permission for,
+// and runs it in tabs already open there (it then follows storage changes live).
+export async function saveSiteCss(map) {
+  await chrome.storage.local.set({ customCss: map });
+  const matches = [];
+  for (const [key, entry] of Object.entries(map)) {
+    const origins = originPatterns(key);
+    if (entry.enabled && await chrome.permissions.contains({ origins })) matches.push(...origins);
+  }
+  const registered = await chrome.scripting.getRegisteredContentScripts({ ids: [CSS_SCRIPT.id] });
+  if (registered.length) await chrome.scripting.unregisterContentScripts({ ids: [CSS_SCRIPT.id] });
+  if (matches.length === 0) return;
+  await chrome.scripting.registerContentScripts([
+    { id: CSS_SCRIPT.id, js: [CSS_SCRIPT.file], matches, runAt: 'document_start' }
+  ]);
+  for (const tab of await chrome.tabs.query({ url: matches })) {
+    try {
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: [CSS_SCRIPT.file] });
+    } catch (e) {
+      console.error('tidytabs: css inject failed for tab', tab.id, e);
+    }
+  }
+}
+
+async function activeWebHost() {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (!tab || !/^https?:\/\//.test(tab.url || '')) return null;
+  return new URL(tab.url).hostname;
+}
+
+export async function handleEditSiteCss() {
+  try {
+    const host = await activeWebHost();
+    if (!host) return;
+    await chrome.tabs.create({ url: `css.html?host=${encodeURIComponent(host)}` });
+  } catch (e) {
+    console.error('tidytabs: edit-site-css failed', e);
+  }
+}
+
+// Flips this site's CSS on/off; opens the editor when there is none yet or no permission.
+export async function handleToggleSiteCss() {
+  try {
+    const host = await activeWebHost();
+    if (!host) return;
+    const map = (await chrome.storage.local.get('customCss')).customCss || {};
+    const key = findSiteKey(Object.keys(map), host);
+    if (!key || !(await chrome.permissions.contains({ origins: originPatterns(key) }))) {
+      await chrome.tabs.create({ url: `css.html?host=${encodeURIComponent(siteKey(host))}` });
+      return;
+    }
+    map[key] = { ...map[key], enabled: !map[key].enabled };
+    await saveSiteCss(map);
+  } catch (e) {
+    console.error('tidytabs: toggle-site-css failed', e);
   }
 }
